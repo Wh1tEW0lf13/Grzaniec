@@ -3,19 +3,18 @@ package com.example.grzeniec.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.grzeniec.data.SpendingDao
 import com.example.grzeniec.data.SpendingEntity
+import com.example.grzeniec.data.SpendingRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class SpendingViewModel(private val dao: SpendingDao) : ViewModel() {
+class SpendingViewModel(private val repository: SpendingRepository) : ViewModel() {
 
-    val allSpendings: StateFlow<List<SpendingEntity>> = dao.getAllSpending()
+    val allSpendings: StateFlow<List<SpendingEntity>> = repository.allSpendings
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -31,14 +30,14 @@ class SpendingViewModel(private val dao: SpendingDao) : ViewModel() {
                 amount = price,
                 category = category
             )
-            dao.insertSpending(newSpanding)
+            repository.addSpending(newSpanding)
         }
     }
 
     companion object{
-        fun provideFactory(dao: SpendingDao): ViewModelProvider.Factory = viewModelFactory{
+        fun provideFactory(repository: SpendingRepository): ViewModelProvider.Factory = viewModelFactory{
             initializer {
-                SpendingViewModel(dao)
+                SpendingViewModel(repository)
             }
         }
     }
