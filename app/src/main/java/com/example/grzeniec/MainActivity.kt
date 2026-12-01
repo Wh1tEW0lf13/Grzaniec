@@ -88,8 +88,6 @@ fun ScaffoldView(viewModel: SpendingViewModel) {
                     navController.navigate("home")
                 }, onNavigateToCharts = {
                     navController.navigate("chart_page")
-                }, onNavigateToRoutineSpendings = {
-                    navController.navigate("routine_spendings")
                 }, viewModel)
                 }
             composable("history") {
