@@ -56,6 +56,7 @@ import com.example.grzeniec.viewmodel.SpendingViewModel
 @Composable
 fun Home(onNavigateToProfile: () -> Unit,
          onNavigateToCharts: () -> Unit,
+         onNavigateToRoutineSpendings: () -> Unit,
          viewModel: SpendingViewModel) {
 
     val sheetState = rememberModalBottomSheetState()
@@ -83,6 +84,17 @@ fun Home(onNavigateToProfile: () -> Unit,
                     }
                 )
             }
+
+            Box(modifier = Modifier.padding(bottom = 10.dp))
+            {
+                BigButton(
+                    title = "Stałe wydatki",
+                    onClick = {
+                        onNavigateToRoutineSpendings()
+                    }
+                )
+            }
+
             Text(text = "Ostatnie", fontWeight = FontWeight.Bold)
             TilesView(spending, maxTiles)
         }
