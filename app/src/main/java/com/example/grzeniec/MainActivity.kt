@@ -19,7 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.grzeniec.data.BudgetData
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -38,9 +38,10 @@ class MainActivity : ComponentActivity() {
 
         val db = AppDatabase.getDatabase(applicationContext)
         val dao = db.spendingDao()
+        val budgetData = BudgetData(applicationContext)
 
         val viewModel: SpendingViewModel by viewModels {
-            SpendingViewModel.provideFactory(dao)
+            SpendingViewModel.provideFactory(dao, budgetData)
         }
         enableEdgeToEdge()
         setContent {

@@ -1,6 +1,5 @@
 package com.example.grzeniec
 
-import android.graphics.fonts.Font
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import com.example.grzeniec.ui.components.BigButton
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.grzeniec.data.SpendingEntity
+import com.example.grzeniec.ui.components.BudgetCard
 import com.example.grzeniec.ui.theme.AddButtonColorContainer
 import com.example.grzeniec.ui.theme.AddButtonColorContent
 import com.example.grzeniec.ui.theme.NavigatorBarLight
@@ -68,14 +70,29 @@ fun Home(onNavigateToProfile: () -> Unit,
     var newSpendAmount by remember { mutableStateOf("") }
     var newSpendCategory by remember { mutableStateOf("") }
 
+    val monthlyBudget by viewModel.monthlyBudget.collectAsState()
+    val currentMonthSpent by viewModel.currentMonthSpent.collectAsState()
+    val remainingBudget by viewModel.remainingBudget.collectAsState()
+    var showBudgetDialog by remember { mutableStateOf(false) }
+
     Box(modifier = Modifier.fillMaxSize().padding(vertical = 50.dp))
     {
         Column(modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp))
         {
+            BudgetCard(
+                budget = monthlyBudget,
+                spent = currentMonthSpent,
+                remaining = remainingBudget,
+                onEditBudgetClick = {showBudgetDialog = true }
+            )
+            Spacer(modifier = Modifier.padding(bottom = 10.dp))
+
             Box(modifier = Modifier.padding(bottom = 10.dp))
             {
+                Spacer(modifier = Modifier.height(10.dp))
+
                 BigButton(
                     title = "Podsumowanie miesiąca",
                     onClick = {
@@ -174,9 +191,11 @@ fun Home(onNavigateToProfile: () -> Unit,
                     Button(
                         onClick = {
                             val parsedPrice = newSpendAmount.replace(",", ".").toDoubleOrNull() ?: 0.0
-                            viewModel.addSpending(newSpendName, newSpendAmount.toDouble(), newSpendCategory)
-
-                            showBottomSheet = false
+                                viewModel.addSpending(newSpendName, parsedPrice, newSpendCategory)
+                                newSpendName = ""
+                                newSpendAmount = ""
+                                newSpendCategory = ""
+                                showBottomSheet = false
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = newSpendName.isNotBlank() && newSpendAmount.isNotBlank() && newSpendAmount.toFloatOrNull() != null && newSpendCategory.isNotBlank()
@@ -185,6 +204,42 @@ fun Home(onNavigateToProfile: () -> Unit,
                     }
                 }
             }
+        }
+
+        if (showBudgetDialog) {
+            var budgetInput by remember {
+                mutableStateOf(if (monthlyBudget > 0) monthlyBudget.toString() else "")
+            }
+
+            AlertDialog(
+                onDismissRequest = { showBudgetDialog = false },
+                title = { Text("Ustaw budżet miesięczny") },
+                text = {
+                    OutlinedTextField(
+                        value = budgetInput,
+                        onValueChange = { budgetInput = it },
+                        label = { Text("Kwota w zł") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        val parsed = budgetInput.replace(",", ".").toDoubleOrNull()
+                        if (parsed != null && parsed >= 0) {
+                            viewModel.setMonthlyBudget(parsed)
+                        }
+                        showBudgetDialog = false
+                    }) {
+                        Text("Zapisz")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showBudgetDialog = false }) {
+                        Text("Anuluj")
+                    }
+                }
+            )
         }
     }
 }
