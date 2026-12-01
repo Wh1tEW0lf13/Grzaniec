@@ -64,6 +64,10 @@ fun ChartPage(
     onNavigateBack: () -> Unit = {}
 ) {
     val spendings by viewModel.allSpendings.collectAsState()
+    val categories by viewModel.categories.collectAsState()
+    val categoryColors = remember(categories) {
+        categories.associate { it.name to it.color }
+    }
 
     var selectedMonth by remember {
         mutableStateOf(System.currentTimeMillis().toMonthYear())
@@ -75,13 +79,17 @@ fun ChartPage(
             .groupBy { it.category }
             .map { (category, items) ->
                 val sum = items.sumOf { abs(it.amount) }.toFloat()
-                PieEntry(sum, mapCategoryLabel(category))
+                PieEntry(sum, mapCategoryLabel(category), category)
             }
             .sortedByDescending { it.value }
     }
 
     val totalSpent = remember(pieEntries) {
         pieEntries.sumOf { it.value.toDouble() }
+    }
+    val fallbackColors = listOf(ChartBlue, ChartPink, ChartGreen).map { it.toArgb() }
+    val sliceColors = pieEntries.mapIndexed { index, entry ->
+        categoryColors[entry.data as? String] ?: fallbackColors[index % fallbackColors.size]
     }
 
     Scaffold(
@@ -150,6 +158,7 @@ fun ChartPage(
                 } else {
                     CategoryPieChart(
                         entries = pieEntries,
+                        sliceColors = sliceColors,
                         centerText = String.format(
                             Locale.forLanguageTag("pl-PL"),
                             "Suma:\n%.2f zł",
@@ -195,19 +204,12 @@ fun ChartPage(
 @Composable
 private fun CategoryPieChart(
     entries: List<PieEntry>,
+    sliceColors: List<Int>,
     centerText: String,
     modifier: Modifier = Modifier
 ) {
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface.toArgb()
     val surfaceColor = MaterialTheme.colorScheme.surface.toArgb()
-
-    val chartColors = remember {
-        listOf(
-            ChartBlue.toArgb(),
-            ChartPink.toArgb(),
-            ChartGreen.toArgb()
-        )
-    }
 
     AndroidView(
         modifier = modifier,
@@ -236,7 +238,7 @@ private fun CategoryPieChart(
         },
         update = { pieChart ->
             val dataSet = PieDataSet(entries, "").apply {
-                colors = chartColors
+                colors = sliceColors
                 sliceSpace = 1f
                 setDrawValues(false)
             }

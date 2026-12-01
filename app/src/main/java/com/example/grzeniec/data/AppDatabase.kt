@@ -7,7 +7,8 @@ import androidx.room.RoomDatabase
 
 @Database(entities =
     [
-        SpendingEntity::class
+        SpendingEntity::class,
+        CategoryEntity::class
     ],
     version = 1,
     exportSchema = false
@@ -15,6 +16,7 @@ import androidx.room.RoomDatabase
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun spendingDao() : SpendingDao
+    abstract fun categoryDao() : CategoryDao
 
     companion object
     {
