@@ -1,6 +1,6 @@
 package com.example.grzeniec
 
-import android.graphics.fonts.Font
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -51,6 +52,7 @@ import com.example.grzeniec.ui.theme.AddButtonColorContent
 import com.example.grzeniec.ui.theme.NavigatorBarLight
 import com.example.grzeniec.ui.theme.PlaceHolderColorForSpending
 import com.example.grzeniec.viewmodel.SpendingViewModel
+import kotlin.jvm.java
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,6 +70,8 @@ fun Home(onNavigateToProfile: () -> Unit,
     var newSpendAmount by remember { mutableStateOf("") }
     var newSpendCategory by remember { mutableStateOf("") }
 
+    val context = LocalContext.current
+
     Box(modifier = Modifier.fillMaxSize().padding(vertical = 50.dp))
     {
         Column(modifier = Modifier
@@ -83,6 +87,19 @@ fun Home(onNavigateToProfile: () -> Unit,
                     }
                 )
             }
+
+            Box(modifier = Modifier.padding(bottom = 10.dp))
+            {
+                BigButton(
+                    title = "Stałe wydatki",
+                    onClick = {
+                        context.startActivity(
+                            Intent(context, RoutineSpendingsActivity::class.java)
+                        )
+                    }
+                )
+            }
+
             Text(text = "Ostatnie", fontWeight = FontWeight.Bold)
             TilesView(spending, maxTiles)
         }

@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
         val dao = db.spendingDao()
 
         val viewModel: SpendingViewModel by viewModels {
-            SpendingViewModel.provideFactory(dao)
+            SpendingViewModel.provideFactory(db.spendingDao(), db.routineSpendingDao())
         }
         enableEdgeToEdge()
         setContent {
@@ -106,6 +106,15 @@ fun ScaffoldView(viewModel: SpendingViewModel) {
 
             composable("chart_page") {
                 ChartPage(
+                    viewModel = viewModel,
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable("routine_spendings") {
+                RoutineSpendings(
                     viewModel = viewModel,
                     onNavigateBack = {
                         navController.popBackStack()
