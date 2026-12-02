@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import com.example.grzeniec.data.BudgetData
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -34,10 +33,10 @@ import com.example.grzeniec.ui.TransactionDetails
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.text.TextUtils
+import com.example.grzeniec.data.BudgetData
 import com.example.grzeniec.data.SpendingRepository
 import com.example.grzeniec.service.NotificationListener
 
@@ -46,9 +45,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val db = AppDatabase.getDatabase(applicationContext)
-        
-        val dao = db.spendingDao()
-        val repository = SpendingRepository(dao)
+
+        val repository = SpendingRepository(dao = db.spendingDao(),
+            routineDao = db.routineSpendingDao(),
+            categoryDao = db.categoryDao(),
+            budgetData = BudgetData(applicationContext))
 
         val viewModel: SpendingViewModel by viewModels {
             SpendingViewModel.provideFactory(repository)
@@ -103,7 +104,6 @@ fun ScaffoldView(viewModel: SpendingViewModel) {
         ) {
             composable("home") {
                 Home(
-                    onNavigateToProfile = { navController.navigate("home") },
                     onNavigateToCharts = { navController.navigate("chart_page") },
                     viewModel = viewModel
                 )

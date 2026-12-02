@@ -56,9 +56,7 @@ import com.example.grzeniec.ui.theme.NavigatorBarLight
 import com.example.grzeniec.ui.theme.PlaceHolderColorForSpending
 import com.example.grzeniec.viewmodel.SpendingViewModel
 import kotlin.jvm.java
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.TextButton
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.FlowRow
@@ -71,12 +69,10 @@ import com.example.grzeniec.ui.theme.CategoryPalette
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Home(onNavigateToProfile: () -> Unit,
-         onNavigateToCharts: () -> Unit,
+fun Home(onNavigateToCharts: () -> Unit,
          viewModel: SpendingViewModel) {
 
     val sheetState = rememberModalBottomSheetState()
-    val scope = rememberCoroutineScope()
     var showBottomSheet by remember { mutableStateOf(false) }
     val spending by viewModel.allSpendings.collectAsState()
     val maxTiles = 3
@@ -137,7 +133,7 @@ fun Home(onNavigateToProfile: () -> Unit,
                 )
             }
 
-            Text(text = "Ostatnie", fontWeight = FontWeight.Bold)
+            Text(text = "Ostatnie wydatki", fontWeight = FontWeight.Bold)
             TilesView(spending, maxTiles, categoryColors)
         }
         Box(
@@ -162,7 +158,6 @@ fun Home(onNavigateToProfile: () -> Unit,
                                 singleLine = true
                             )
                             Text("Kolor")
-                            @OptIn(ExperimentalLayoutApi::class)
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -215,7 +210,7 @@ fun Home(onNavigateToProfile: () -> Unit,
             ) {
                 Column(
                     modifier = Modifier
-                        .background(NavigatorBarLight)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
                         .fillMaxWidth()
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -291,8 +286,6 @@ fun Home(onNavigateToProfile: () -> Unit,
 
                     Button(
                         onClick = {
-                            viewModel.addSpending(newSpendName, newSpendAmount.toDouble(), newSpendCategory)
-
                             showBottomSheet = false
                             val parsedPrice = newSpendAmount.replace(",", ".").toDoubleOrNull() ?: 0.0
                                 viewModel.addSpending(newSpendName, parsedPrice, newSpendCategory)

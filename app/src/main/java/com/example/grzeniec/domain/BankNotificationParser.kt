@@ -9,8 +9,8 @@ class BankNotificationParser{
     {
         val match = amountRegex.find(text)?: return null
         Log.d("Regex", match.value)
-        val rawAmount = match.groupValues[1].replace(",", ".").toDoubleOrNull()
+        val rawAmount = match.groupValues.getOrNull(1)?: return null
 
-        return rawAmount
+        return rawAmount.replace(",",".").toDoubleOrNull()
     }
 }
