@@ -23,6 +23,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".RoutineSpendingsActivity"
+            android:exported="false" />
         <service
             android:name=".service.NotificationListener"
             android:label="Pobieranie powiadomien"

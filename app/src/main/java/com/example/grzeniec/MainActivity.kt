@@ -102,21 +102,22 @@ fun ScaffoldView(viewModel: SpendingViewModel) {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable("home") {
-                Home(onNavigateToProfile = {
-                    navController.navigate("home")
-                }, onNavigateToCharts = {
-                    navController.navigate("chart_page")
-                }, viewModel)
-                }
+                Home(
+                    onNavigateToProfile = { navController.navigate("home") },
+                    onNavigateToCharts = { navController.navigate("chart_page") },
+                    viewModel = viewModel
+                )
+            }
+
             composable("history") {
                 History(
                     viewModel = viewModel,
                     onNavigateToProfile = {
                         navController.navigate("history")
                     },
-                    onNavigateToDetail = { title, category, date, amount ->
+                    onNavigateToDetail = { id, title, category, date, amount ->
                         navController.navigate(
-                            "details/${Uri.encode(title)}/${Uri.encode(category)}/${Uri.encode(date)}/${Uri.encode(amount)}"
+                            "details/$id/${Uri.encode(title)}/${Uri.encode(category)}/${Uri.encode(date)}/${Uri.encode(amount)}"
                         )
                     }
                 )
@@ -131,21 +132,36 @@ fun ScaffoldView(viewModel: SpendingViewModel) {
                 )
             }
 
+            composable("routine_spendings") {
+                RoutineSpendings(
+                    viewModel = viewModel,
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
             composable(
-                route = "details/{title}/{category}/{date}/{amount}",
+                route = "details/{id}/{title}/{category}/{date}/{amount}",
                 arguments = listOf(
+                    navArgument("id") { type = NavType.LongType },
                     navArgument("title") { type = NavType.StringType },
                     navArgument("category") { type = NavType.StringType },
                     navArgument("date") { type = NavType.StringType },
                     navArgument("amount") { type = NavType.StringType }
                 )
             ) { entry ->
+                val id = entry.arguments?.getLong("id") ?: 0L
                 TransactionDetails(
                     title = entry.arguments?.getString("title") ?: "",
                     category = entry.arguments?.getString("category") ?: "",
                     date = entry.arguments?.getString("date") ?: "",
                     amount = entry.arguments?.getString("amount") ?: "",
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
+                    onDeleteClick = {
+                        viewModel.deleteSpendingById(id)
+                        navController.popBackStack()
+                    }
                 )
             }
         }

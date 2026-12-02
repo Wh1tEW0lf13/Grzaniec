@@ -1,5 +1,6 @@
 package com.example.grzeniec
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -53,6 +55,7 @@ import com.example.grzeniec.ui.theme.AddButtonColorContent
 import com.example.grzeniec.ui.theme.NavigatorBarLight
 import com.example.grzeniec.ui.theme.PlaceHolderColorForSpending
 import com.example.grzeniec.viewmodel.SpendingViewModel
+import kotlin.jvm.java
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.TextButton
@@ -90,6 +93,7 @@ fun Home(onNavigateToProfile: () -> Unit,
     var newSpendAmount by remember { mutableStateOf("") }
     var newSpendCategory by remember { mutableStateOf("") }
 
+    val context = LocalContext.current
     val monthlyBudget by viewModel.monthlyBudget.collectAsState()
     val currentMonthSpent by viewModel.currentMonthSpent.collectAsState()
     val remainingBudget by viewModel.remainingBudget.collectAsState()
@@ -120,6 +124,19 @@ fun Home(onNavigateToProfile: () -> Unit,
                     }
                 )
             }
+
+            Box(modifier = Modifier.padding(bottom = 10.dp))
+            {
+                BigButton(
+                    title = "Stałe wydatki",
+                    onClick = {
+                        context.startActivity(
+                            Intent(context, RoutineSpendingsActivity::class.java)
+                        )
+                    }
+                )
+            }
+
             Text(text = "Ostatnie", fontWeight = FontWeight.Bold)
             TilesView(spending, maxTiles, categoryColors)
         }
