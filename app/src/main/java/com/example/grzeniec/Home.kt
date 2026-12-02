@@ -76,7 +76,7 @@ fun Home(onNavigateToProfile: () -> Unit,
     val scope = rememberCoroutineScope()
     var showBottomSheet by remember { mutableStateOf(false) }
     val spending by viewModel.allSpendings.collectAsState()
-    val maxTiles = 5
+    val maxTiles = 3
 
     val categories by viewModel.categories.collectAsState()
     var showAddCategoryDialog by remember { mutableStateOf(false) }
@@ -274,6 +274,9 @@ fun Home(onNavigateToProfile: () -> Unit,
 
                     Button(
                         onClick = {
+                            viewModel.addSpending(newSpendName, newSpendAmount.toDouble(), newSpendCategory)
+
+                            showBottomSheet = false
                             val parsedPrice = newSpendAmount.replace(",", ".").toDoubleOrNull() ?: 0.0
                                 viewModel.addSpending(newSpendName, parsedPrice, newSpendCategory)
                                 newSpendName = ""

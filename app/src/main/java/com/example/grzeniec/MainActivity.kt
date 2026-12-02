@@ -31,6 +31,15 @@ import com.example.grzeniec.ui.theme.GrzeniecTheme
 import com.example.grzeniec.ui.theme.navigationBarItemColors
 import com.example.grzeniec.viewmodel.SpendingViewModel
 import com.example.grzeniec.ui.TransactionDetails
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import android.service.notification.NotificationListenerService
+import android.text.TextUtils
+import com.example.grzeniec.data.SpendingRepository
+import com.example.grzeniec.service.NotificationListener
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,17 +48,24 @@ class MainActivity : ComponentActivity() {
         val db = AppDatabase.getDatabase(applicationContext)
         
         val dao = db.spendingDao()
-        val budgetData = BudgetData(applicationContext)
-        val categoryDao = db.categoryDao()
-        
+        val repository = SpendingRepository(dao)
+
         val viewModel: SpendingViewModel by viewModels {
-            SpendingViewModel.provideFactory(dao, categoryDao, budgetData)
+            SpendingViewModel.provideFactory(repository)
         }
         enableEdgeToEdge()
         setContent {
             GrzeniecTheme {
                 ScaffoldView(viewModel = viewModel)
             }
+        }
+        if(!notificationServiceEnabled(this))
+        {
+            requestNotificationPermission(this)
+        }
+        else
+        {
+            reconnectNotificationListener(this)
         }
     }
 }
@@ -60,7 +76,6 @@ fun ScaffoldView(viewModel: SpendingViewModel) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val itemColors = navigationBarItemColors()
-
     Scaffold(
         bottomBar = {
             NavigationBar(containerColor = NavigatorBarLight) {
@@ -136,4 +151,29 @@ fun ScaffoldView(viewModel: SpendingViewModel) {
         }
 
     }
+}
+
+fun notificationServiceEnabled(context: Context): Boolean {
+    val pkgName = context.packageName
+    val flat = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
+    if (!TextUtils.isEmpty(flat)) {
+        val names = flat.split(":".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
+        for (name in names) {
+            val cn = ComponentName.unflattenFromString(name)
+            if (cn != null && TextUtils.equals(pkgName, cn.packageName)) {
+                return true
+            }
+        }
+    }
+    return false
+}
+
+fun requestNotificationPermission(context: Context) {
+    val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+    context.startActivity(intent)
+}
+
+fun reconnectNotificationListener(context: Context) {
+    val componentName = ComponentName(context, NotificationListener::class.java)
+    NotificationListenerService.requestRebind(componentName)
 }

@@ -3,9 +3,10 @@ package com.example.grzeniec.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.grzeniec.data.SpendingEntity
+import com.example.grzeniec.data.SpendingRepository
 import com.example.grzeniec.data.BudgetData
 import com.example.grzeniec.data.CategoryDao
 import com.example.grzeniec.data.CategoryEntity
@@ -21,9 +22,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
-class SpendingViewModel(private val dao: SpendingDao, private val categoryDao: CategoryDao, private val budgetData: BudgetData) : ViewModel() {
+class SpendingViewModel(private val repository: SpendingRepository) : ViewModel() {
 
-    val allSpendings: StateFlow<List<SpendingEntity>> = dao.getAllSpending()
+    val allSpendings: StateFlow<List<SpendingEntity>> = repository.allSpendings
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -61,7 +62,7 @@ class SpendingViewModel(private val dao: SpendingDao, private val categoryDao: C
                 amount = price,
                 category = category
             )
-            dao.insertSpending(newSpanding)
+            repository.addSpending(newSpanding)
         }
     }
 
@@ -97,9 +98,10 @@ class SpendingViewModel(private val dao: SpendingDao, private val categoryDao: C
     }
     
     companion object{
-        fun provideFactory(dao: SpendingDao, categoryDao: CategoryDao, budgetData: BudgetData): ViewModelProvider.Factory = viewModelFactory{
+        fun provideFactory(repository: SpendingRepository): ViewModelProvider.Factory = viewModelFactory{
             initializer {
-                SpendingViewModel(dao, categoryDao, budgetData)
+                SpendingViewModel(repository)
+            }
         }
     }
 }
