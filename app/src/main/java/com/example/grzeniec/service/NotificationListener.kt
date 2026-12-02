@@ -5,13 +5,14 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import com.example.grzeniec.data.AppDatabase
+import com.example.grzeniec.data.BudgetData
 import com.example.grzeniec.data.SpendingEntity
 import com.example.grzeniec.data.SpendingRepository
 import com.example.grzeniec.domain.BankNotificationParser
+import com.example.grzeniec.viewmodel.SpendingViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 class NotificationListener : NotificationListenerService()
@@ -19,8 +20,12 @@ class NotificationListener : NotificationListenerService()
     private val parser = BankNotificationParser()
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val repository: SpendingRepository by lazy {
-        val dao = AppDatabase.getDatabase(applicationContext).spendingDao()
-        SpendingRepository(dao)
+        val db = AppDatabase.getDatabase(applicationContext)
+        SpendingRepository(
+        dao = db.spendingDao(),
+        routineDao = db.routineSpendingDao(),
+        categoryDao = db.categoryDao(),
+        budgetData = BudgetData(applicationContext))
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
