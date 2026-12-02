@@ -7,9 +7,10 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(
-    entities = [
+@Database(entities =
+    [
         SpendingEntity::class,
+        CategoryEntity::class,
         RoutineSpending::class
     ],
     version = 2,
@@ -17,7 +18,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 )
 abstract class AppDatabase : RoomDatabase() {
 
-    abstract fun spendingDao(): SpendingDao
+    abstract fun spendingDao() : SpendingDao
+    abstract fun categoryDao() : CategoryDao
     abstract fun routineSpendingDao(): RoutineSpendingDao
 
     companion object {

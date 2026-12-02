@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import com.example.grzeniec.ui.components.BigButton
@@ -47,12 +49,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.grzeniec.data.SpendingEntity
+import com.example.grzeniec.ui.components.BudgetCard
 import com.example.grzeniec.ui.theme.AddButtonColorContainer
 import com.example.grzeniec.ui.theme.AddButtonColorContent
 import com.example.grzeniec.ui.theme.NavigatorBarLight
 import com.example.grzeniec.ui.theme.PlaceHolderColorForSpending
 import com.example.grzeniec.viewmodel.SpendingViewModel
 import kotlin.jvm.java
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.toArgb
+import com.example.grzeniec.ui.theme.CategoryPalette
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,13 +79,25 @@ fun Home(onNavigateToProfile: () -> Unit,
     val scope = rememberCoroutineScope()
     var showBottomSheet by remember { mutableStateOf(false) }
     val spending by viewModel.allSpendings.collectAsState()
-    val maxTiles = 5
+    val maxTiles = 3
+
+    val categories by viewModel.categories.collectAsState()
+    var showAddCategoryDialog by remember { mutableStateOf(false) }
+    var newCategoryName by remember { mutableStateOf("") }
+    var newCategoryColor by remember { mutableStateOf(CategoryPalette[0]) }
+    val categoryColors = remember(categories) {
+        categories.associate { it.name to Color(it.color) }
+    }
 
     var newSpendName by remember { mutableStateOf("") }
     var newSpendAmount by remember { mutableStateOf("") }
     var newSpendCategory by remember { mutableStateOf("") }
 
     val context = LocalContext.current
+    val monthlyBudget by viewModel.monthlyBudget.collectAsState()
+    val currentMonthSpent by viewModel.currentMonthSpent.collectAsState()
+    val remainingBudget by viewModel.remainingBudget.collectAsState()
+    var showBudgetDialog by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize().padding(vertical = 50.dp))
     {
@@ -78,8 +105,18 @@ fun Home(onNavigateToProfile: () -> Unit,
             .fillMaxWidth()
             .padding(16.dp))
         {
+            BudgetCard(
+                budget = monthlyBudget,
+                spent = currentMonthSpent,
+                remaining = remainingBudget,
+                onEditBudgetClick = {showBudgetDialog = true }
+            )
+            Spacer(modifier = Modifier.padding(bottom = 10.dp))
+
             Box(modifier = Modifier.padding(bottom = 10.dp))
             {
+                Spacer(modifier = Modifier.height(10.dp))
+
                 BigButton(
                     title = "Podsumowanie miesiąca",
                     onClick = {
@@ -101,7 +138,7 @@ fun Home(onNavigateToProfile: () -> Unit,
             }
 
             Text(text = "Ostatnie", fontWeight = FontWeight.Bold)
-            TilesView(spending, maxTiles)
+            TilesView(spending, maxTiles, categoryColors)
         }
         Box(
             modifier = Modifier
@@ -112,9 +149,65 @@ fun Home(onNavigateToProfile: () -> Unit,
             AddButton { showBottomSheet = true }
         }
         if (showBottomSheet) {
+            if (showAddCategoryDialog) {
+                AlertDialog(
+                    onDismissRequest = { showAddCategoryDialog = false },
+                    title = { Text("Nowa kategoria") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            OutlinedTextField(
+                                value = newCategoryName,
+                                onValueChange = { newCategoryName = it },
+                                label = { Text("Nazwa kategorii") },
+                                singleLine = true
+                            )
+                            Text("Kolor")
+                            @OptIn(ExperimentalLayoutApi::class)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                CategoryPalette.forEach { color ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
+                                            .background(color)
+                                            .then(
+                                                if (color == newCategoryColor)
+                                                    Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                                else Modifier
+                                            )
+                                            .clickable { newCategoryColor = color }
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = newCategoryName.isNotBlank(),
+                            onClick = {
+                                val name = newCategoryName.trim()
+                                viewModel.addCategory(name, newCategoryColor.toArgb())
+                                newSpendCategory = name
+                                newCategoryName = ""
+                                newCategoryColor = CategoryPalette[0]
+                                showAddCategoryDialog = false
+                            }
+                        ) { Text("Dodaj") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = {
+                            newCategoryName = ""
+                            newCategoryColor = CategoryPalette[0]
+                            showAddCategoryDialog = false
+                        }) { Text("Anuluj") }
+                    }
+                )
+            }
             var expanded by remember { mutableStateOf(false) }
 
-            val categoriesPlaceholder = listOf("Jedzenie", "Transport", "Rozrywka", "Rachunki")
 
             ModalBottomSheet(
                 onDismissRequest = { showBottomSheet = false },
@@ -174,15 +267,23 @@ fun Home(onNavigateToProfile: () -> Unit,
                             expanded = expanded,
                             onDismissRequest = { expanded = false }
                         ) {
-                            categoriesPlaceholder.forEach { category ->
+                            categories.forEach { category ->
                                 DropdownMenuItem(
-                                    text = { Text(category) },
+                                    text = { Text(category.name) },
                                     onClick = {
-                                        newSpendCategory = category
+                                        newSpendCategory = category.name
                                         expanded = false
                                     }
                                 )
                             }
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = { Text("+ Dodaj nową kategorię") },
+                                onClick = {
+                                    expanded = false
+                                    showAddCategoryDialog = true
+                                }
+                            )
                         }
                     }
 
@@ -190,10 +291,15 @@ fun Home(onNavigateToProfile: () -> Unit,
 
                     Button(
                         onClick = {
-                            val parsedPrice = newSpendAmount.replace(",", ".").toDoubleOrNull() ?: 0.0
                             viewModel.addSpending(newSpendName, newSpendAmount.toDouble(), newSpendCategory)
 
                             showBottomSheet = false
+                            val parsedPrice = newSpendAmount.replace(",", ".").toDoubleOrNull() ?: 0.0
+                                viewModel.addSpending(newSpendName, parsedPrice, newSpendCategory)
+                                newSpendName = ""
+                                newSpendAmount = ""
+                                newSpendCategory = ""
+                                showBottomSheet = false
                         },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = newSpendName.isNotBlank() && newSpendAmount.isNotBlank() && newSpendAmount.toFloatOrNull() != null && newSpendCategory.isNotBlank()
@@ -202,6 +308,42 @@ fun Home(onNavigateToProfile: () -> Unit,
                     }
                 }
             }
+        }
+
+        if (showBudgetDialog) {
+            var budgetInput by remember {
+                mutableStateOf(if (monthlyBudget > 0) monthlyBudget.toString() else "")
+            }
+
+            AlertDialog(
+                onDismissRequest = { showBudgetDialog = false },
+                title = { Text("Ustaw budżet miesięczny") },
+                text = {
+                    OutlinedTextField(
+                        value = budgetInput,
+                        onValueChange = { budgetInput = it },
+                        label = { Text("Kwota w zł") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        val parsed = budgetInput.replace(",", ".").toDoubleOrNull()
+                        if (parsed != null && parsed >= 0) {
+                            viewModel.setMonthlyBudget(parsed)
+                        }
+                        showBudgetDialog = false
+                    }) {
+                        Text("Zapisz")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showBudgetDialog = false }) {
+                        Text("Anuluj")
+                    }
+                }
+            )
         }
     }
 }
@@ -218,12 +360,12 @@ fun AddButton(onClick: () -> Unit) {
 }
 
 @Composable
-fun TilesView(spending: List<SpendingEntity>, maxTiles: Int) {
+fun TilesView(spending: List<SpendingEntity>, maxTiles: Int, categoryColors: Map<String, Color>) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(items = spending.take(maxTiles)) { spend ->
-            Row(modifier = Modifier.background(PlaceHolderColorForSpending,
+            Row(modifier = Modifier.background(categoryColors[spend.category] ?: PlaceHolderColorForSpending,
                 shape = RoundedCornerShape(16.dp))
                 .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically)
