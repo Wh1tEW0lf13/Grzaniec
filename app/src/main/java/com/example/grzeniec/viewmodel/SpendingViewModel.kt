@@ -6,16 +6,22 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.grzeniec.data.BudgetData
 import com.example.grzeniec.data.CategoryDao
 import com.example.grzeniec.data.CategoryEntity
 import com.example.grzeniec.data.SpendingDao
 import com.example.grzeniec.data.SpendingEntity
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
-class SpendingViewModel(private val dao: SpendingDao, private val categoryDao: CategoryDao ) : ViewModel() {
+class SpendingViewModel(private val dao: SpendingDao, private val categoryDao: CategoryDao, private val budgetData: BudgetData) : ViewModel() {
 
     val allSpendings: StateFlow<List<SpendingEntity>> = dao.getAllSpending()
         .stateIn(
@@ -59,6 +65,29 @@ class SpendingViewModel(private val dao: SpendingDao, private val categoryDao: C
         }
     }
 
+    private val _monthlyBudget = MutableStateFlow(budgetData.getMonthlyBudget())
+    val monthlyBudget: StateFlow<Double> = _monthlyBudget.asStateFlow()
+    val currentMonthSpent: StateFlow<Double> = allSpendings.map { list ->
+        val currentCalendar = Calendar.getInstance()
+        val currentMonth = currentCalendar.get(Calendar.MONTH)
+        val currentYear = currentCalendar.get(Calendar.YEAR)
+
+        list.filter { spend ->
+            val spendCalendar = Calendar.getInstance().apply { timeInMillis = spend.date }
+            spendCalendar.get(Calendar.MONTH) == currentMonth &&
+                    spendCalendar.get(Calendar.YEAR) == currentYear
+        }.sumOf { it.amount }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
+
+    val remainingBudget: StateFlow<Double> = combine(monthlyBudget, currentMonthSpent) { budget, spent ->
+        budget - spent
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
+
+    fun setMonthlyBudget(amount: Double) {
+        budgetData.saveMonthlyBudget(amount)
+        _monthlyBudget.value = amount
+    }
+    
     fun addCategory(name: String, color: Int) {
         val trimmed = name.trim()
         if (trimmed.isBlank()) return
@@ -66,12 +95,11 @@ class SpendingViewModel(private val dao: SpendingDao, private val categoryDao: C
             categoryDao.insertCategory(CategoryEntity(name = trimmed, color = color))
         }
     }
-
+    
     companion object{
-        fun provideFactory(dao: SpendingDao, categoryDao: CategoryDao): ViewModelProvider.Factory = viewModelFactory{
+        fun provideFactory(dao: SpendingDao, categoryDao: CategoryDao, budgetData: BudgetData): ViewModelProvider.Factory = viewModelFactory{
             initializer {
-                SpendingViewModel(dao, categoryDao)
-            }
+                SpendingViewModel(dao, categoryDao, budgetData)
         }
     }
 }

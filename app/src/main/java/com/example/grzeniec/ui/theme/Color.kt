@@ -12,9 +12,9 @@ val AddButtonColorContainer = Color(0xFF36EAF3)
 
 val AddButtonColorContent = Color(0xFF234EF1)
 
-val PlaceHolderColorForSpending = Color(0xC6FF6464)
+val PlaceHolderColorForSpending = Color(0x9A90F7FF)
 
-val ChartBlue = Color(0xFF5A9BE1)
+val ChartBlue = Color(0xC15A9BE1)
 val ChartPink = Color(0xFFBD5AE1)
 val ChartGreen = Color(0xFF7EE15A)
 
