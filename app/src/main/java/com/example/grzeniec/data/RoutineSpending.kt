@@ -1,6 +1,7 @@
 package com.example.grzeniec.data
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Entity
 import androidx.room.Insert
 import androidx.room.PrimaryKey
@@ -48,4 +49,7 @@ interface RoutineSpendingDao {
 
     @Update
     suspend fun update(routine: RoutineSpending)
+
+    @Delete
+    suspend fun delete(routine: RoutineSpending)
 }

@@ -100,4 +100,10 @@ class SpendingViewModel(
             }
         }
     }
+
+    fun deleteRoutineSpending(routine: RoutineSpending) {
+        viewModelScope.launch {
+            routineDao.delete(routine)
+        }
+    }
 }

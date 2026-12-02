@@ -15,10 +15,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.grzeniec.ui.theme.NavigatorBarLight
 import com.example.grzeniec.viewmodel.SpendingViewModel
-import java.time.DayOfWeek
-import java.time.format.TextStyle
-import java.util.Locale
 import com.example.grzeniec.data.RoutineType
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import com.example.grzeniec.data.RoutineSpending
 
 private val weekDays = listOf(
     "Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota", "Niedziela"
@@ -39,6 +40,7 @@ fun RoutineSpendings(
     var newRoutineSpendingDate by remember { mutableStateOf("") }
 
     val routineSpendings by viewModel.routineSpendings.collectAsState()
+    var routineToDelete by remember { mutableStateOf<RoutineSpending?>(null) }
 
     Scaffold(
         topBar = {
@@ -73,7 +75,17 @@ fun RoutineSpendings(
                     ListItem(
                         headlineContent = { Text(r.name) },
                         supportingContent = { Text(whenText) },
-                        trailingContent = { Text("%.2f zł".format(r.amount)) }
+                        trailingContent = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("%.2f zł".format(r.amount))
+                                IconButton(onClick = { routineToDelete = r }) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Delete,
+                                        contentDescription = "Usuń"
+                                    )
+                                }
+                            }
+                        }
                     )
                 }
             }
@@ -249,5 +261,22 @@ fun RoutineSpendings(
                 }
             }
         }
+    }
+
+    routineToDelete?.let { r ->
+        AlertDialog(
+            onDismissRequest = { routineToDelete = null },
+            title = { Text("Usunąć wydatek?") },
+            text = { Text("Stały wydatek „${r.name}” zostanie usunięty. Wydatki dodane wcześniej zostaną w historii.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteRoutineSpending(r)
+                    routineToDelete = null
+                }) { Text("Usuń") }
+            },
+            dismissButton = {
+                TextButton(onClick = { routineToDelete = null }) { Text("Anuluj") }
+            }
+        )
     }
 }
