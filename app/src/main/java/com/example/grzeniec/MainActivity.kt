@@ -37,11 +37,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         val db = AppDatabase.getDatabase(applicationContext)
+        
         val dao = db.spendingDao()
         val budgetData = BudgetData(applicationContext)
-
+        val categoryDao = db.categoryDao()
+        
         val viewModel: SpendingViewModel by viewModels {
-            SpendingViewModel.provideFactory(dao, budgetData)
+            SpendingViewModel.provideFactory(dao, categoryDao, budgetData)
         }
         enableEdgeToEdge()
         setContent {
