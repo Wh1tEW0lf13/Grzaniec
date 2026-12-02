@@ -31,7 +31,7 @@ private fun Long.toFormattedDate(): String {
 fun History(
     viewModel: SpendingViewModel,
     onNavigateToProfile: () -> Unit = {},
-    onNavigateToDetail: (title: String, category: String, date: String, amount: String) -> Unit = { _, _, _, _ -> }
+    onNavigateToDetail: (id: Long, title: String, category: String, date: String, amount: String) -> Unit = { _, _, _, _, _ -> }
 ) {
     val spendings by viewModel.allSpendings.collectAsState()
 
@@ -64,7 +64,7 @@ fun History(
                     title = item.name,
                     amount = formattedAmount,
                     onClick = {
-                        onNavigateToDetail(item.name, item.category, formattedDate, formattedAmount)
+                        onNavigateToDetail(item.id, item.name, item.category, formattedDate, formattedAmount)
                     }
                 )
             }

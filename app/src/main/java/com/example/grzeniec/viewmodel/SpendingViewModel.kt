@@ -58,6 +58,7 @@ class SpendingViewModel(
         }
     }
 
+
     fun addRoutineSpending(name: String, amount: Double, type: RoutineType, day: Int) {
         viewModelScope.launch {
             routineDao.insert(
@@ -104,6 +105,14 @@ class SpendingViewModel(
     fun deleteRoutineSpending(routine: RoutineSpending) {
         viewModelScope.launch {
             routineDao.delete(routine)
+        }
+    }
+
+    fun deleteSpendingById(id: Long) {
+        viewModelScope.launch {
+            dao.deleteSpending(
+                SpendingEntity(id = id, name = "", amount = 0.0, category = "")
+            )
         }
     }
 }
