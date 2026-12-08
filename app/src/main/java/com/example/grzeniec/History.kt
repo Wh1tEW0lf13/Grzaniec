@@ -2,6 +2,7 @@ package com.example.grzeniec
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,10 +18,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.grzeniec.ui.components.TransactionCard
+import com.example.grzeniec.ui.theme.PlaceHolderColorForSpending
 import com.example.grzeniec.viewmodel.SpendingViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -48,6 +52,11 @@ fun History(
         spendings.groupBy { it.date.toMonthHeader() }
     }
 
+    val categories by viewModel.categories.collectAsState()
+    val categoryColors = remember(categories) {
+        categories.associate { it.name to Color(it.color) }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -55,6 +64,23 @@ fun History(
             )
         }
     ) { paddingValues ->
+        if (spendings.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Brak wydatków",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            return@Scaffold
+        }
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -89,6 +115,7 @@ fun History(
                     TransactionCard(
                         title = item.name,
                         amount = formattedAmount,
+                        color = categoryColors[item.category] ?: PlaceHolderColorForSpending,
                         onClick = {
                             onNavigateToDetail(item.id, item.name, item.category, formattedDate, formattedAmount)
                         }
