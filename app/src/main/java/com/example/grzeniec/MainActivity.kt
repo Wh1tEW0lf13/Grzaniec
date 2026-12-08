@@ -105,6 +105,11 @@ fun ScaffoldView(viewModel: SpendingViewModel) {
             composable("home") {
                 Home(
                     onNavigateToCharts = { navController.navigate("chart_page") },
+                    onNavigateToDetail = { id, title, category, date, amount ->
+                        navController.navigate(
+                            "details/$id/${Uri.encode(title)}/${Uri.encode(category)}/${Uri.encode(date)}/${Uri.encode(amount)}"
+                        )
+                    },
                     viewModel = viewModel
                 )
             }

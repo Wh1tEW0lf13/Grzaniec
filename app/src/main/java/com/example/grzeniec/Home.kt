@@ -66,11 +66,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import com.example.grzeniec.ui.theme.CategoryPalette
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Home(onNavigateToCharts: () -> Unit,
-         viewModel: SpendingViewModel) {
+fun Home(
+    onNavigateToCharts: () -> Unit,
+    viewModel: SpendingViewModel,
+    onNavigateToDetail: (id: Long, title: String, category: String, date: String, amount: String) -> Unit = { _, _, _, _, _ -> }
+) {
 
     val sheetState = rememberModalBottomSheetState()
     var showBottomSheet by remember { mutableStateOf(false) }
@@ -134,7 +140,14 @@ fun Home(onNavigateToCharts: () -> Unit,
             }
 
             Text(text = "Ostatnie wydatki", fontWeight = FontWeight.Bold)
-            TilesView(spending, maxTiles, categoryColors)
+            TilesView(spending, maxTiles, categoryColors) { spend ->
+                val formattedDate = SimpleDateFormat("dd-MM-yyyy", Locale.getDefault())
+                    .format(Date(spend.date))
+                val formattedAmount = String.format(
+                    Locale.forLanguageTag("pl-PL"), "%.2f zł", spend.amount
+                )
+                onNavigateToDetail(spend.id, spend.name, spend.category, formattedDate, formattedAmount)
+            }
         }
         Box(
             modifier = Modifier
@@ -288,14 +301,14 @@ fun Home(onNavigateToCharts: () -> Unit,
                         onClick = {
                             showBottomSheet = false
                             val parsedPrice = newSpendAmount.replace(",", ".").toDoubleOrNull() ?: 0.0
-                                viewModel.addSpending(newSpendName, parsedPrice, newSpendCategory)
-                                newSpendName = ""
-                                newSpendAmount = ""
-                                newSpendCategory = ""
-                                showBottomSheet = false
+                            viewModel.addSpending(newSpendName, parsedPrice, newSpendCategory)
+                            newSpendName = ""
+                            newSpendAmount = ""
+                            newSpendCategory = ""
+                            showBottomSheet = false
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        enabled = newSpendName.isNotBlank() && newSpendAmount.isNotBlank() && newSpendAmount.toFloatOrNull() != null && newSpendCategory.isNotBlank()
+                        enabled = newSpendName.isNotBlank() && newSpendAmount.isNotBlank() && newSpendAmount.replace(",", ".").toDoubleOrNull() != null && newSpendCategory.isNotBlank()
                     ) {
                         Text("Zapisz")
                     }
@@ -353,29 +366,53 @@ fun AddButton(onClick: () -> Unit) {
 }
 
 @Composable
-fun TilesView(spending: List<SpendingEntity>, maxTiles: Int, categoryColors: Map<String, Color>) {
+fun TilesView(
+    spending: List<SpendingEntity>,
+    maxTiles: Int,
+    categoryColors: Map<String, Color>,
+    onItemClick: (SpendingEntity) -> Unit
+) {
+    if (spending.isEmpty()) {
+        Text(
+            text = "Brak wydatków",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 16.dp)
+        )
+        return
+    }
+
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(items = spending.take(maxTiles)) { spend ->
-            Row(modifier = Modifier.background(categoryColors[spend.category] ?: PlaceHolderColorForSpending,
-                shape = RoundedCornerShape(16.dp))
-                .padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically)
-            {
-                Column(modifier = Modifier.weight(1f)
-                    .padding(10.dp)
+        items(items = spending.take(maxTiles), key = { it.id }) { spend ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(categoryColors[spend.category] ?: PlaceHolderColorForSpending)
+                    .clickable { onItemClick(spend) }
+                    .padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(10.dp)
                 ) {
                     Text(text = spend.name)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = spend.amount.toString() + " zł")
+                    Text(
+                        text = String.format(
+                            Locale.forLanguageTag("pl-PL"), "%.2f zł", spend.amount
+                        )
+                    )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Szczegóły",
-                tint = Color.Black
-            )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Szczegóły",
+                    tint = Color.Black
+                )
             }
         }
     }

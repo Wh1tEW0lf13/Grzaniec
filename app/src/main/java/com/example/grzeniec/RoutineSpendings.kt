@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.grzeniec.ui.theme.NavigatorBarLight
 import com.example.grzeniec.viewmodel.SpendingViewModel
 import com.example.grzeniec.data.RoutineType
 import androidx.compose.material.icons.filled.Delete
@@ -62,31 +61,42 @@ fun RoutineSpendings(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(routineSpendings, key = { it.id }) { r ->
-                    val whenText = if (r.type == RoutineType.WEEKLY)
-                        "Co tydzień, ${weekDays[r.day - 1]}"
-                    else
-                        "Co miesiąc, ${r.day}. dnia"
-                    ListItem(
-                        headlineContent = { Text(r.name) },
-                        supportingContent = { Text(whenText) },
-                        trailingContent = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("%.2f zł".format(r.amount))
-                                IconButton(onClick = { routineToDelete = r }) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Delete,
-                                        contentDescription = "Usuń"
-                                    )
+            if (routineSpendings.isEmpty()) {
+                Text(
+                    text = "Brak stałych wydatków",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(32.dp)
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(routineSpendings, key = { it.id }) { r ->
+                        val whenText = if (r.type == RoutineType.WEEKLY)
+                            "Co tydzień, ${weekDays[r.day - 1]}"
+                        else
+                            "Co miesiąc, ${r.day}. dnia"
+                        ListItem(
+                            headlineContent = { Text(r.name) },
+                            supportingContent = { Text(whenText) },
+                            trailingContent = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("%.2f zł".format(r.amount))
+                                    IconButton(onClick = { routineToDelete = r }) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Delete,
+                                            contentDescription = "Usuń"
+                                        )
+                                    }
                                 }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
 
@@ -116,7 +126,7 @@ fun RoutineSpendings(
             ) {
                 Column(
                     modifier = Modifier
-                        .background(NavigatorBarLight)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
                         .fillMaxWidth()
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
